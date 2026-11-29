@@ -54,6 +54,7 @@ from kist.git import (
     run_git_setup,
     run_leak_guard,
 )
+from kist.health import HealthCheck, HealthReport
 from kist.kms import (
     KMSKeyReference,
     KMSProvider,
@@ -98,6 +99,8 @@ __all__ = [
     "PhaseTiming",
     "ReadTrace",
     "trace_reads",
+    "HealthCheck",
+    "HealthReport",
     "MissingKeyError",
     "InvalidEnvelopeError",
     "DecryptionError",
