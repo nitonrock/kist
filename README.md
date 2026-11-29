@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/kist/"><img src="https://img.shields.io/badge/pypi-v0.3.0-blue?logo=pypi&amp;logoColor=white" alt="PyPI" /></a>
+  <a href="https://pypi.org/project/kist/"><img src="https://img.shields.io/badge/pypi-v0.3.1-blue?logo=pypi&amp;logoColor=white" alt="PyPI" /></a>
   <a href="https://pypi.org/project/kist/"><img src="https://img.shields.io/pypi/pyversions/kist?logo=python&amp;logoColor=white" alt="Python versions" /></a>
   <a href="https://github.com/nitonrock/kist/actions/workflows/tests.yml"><img src="https://github.com/nitonrock/kist/actions/workflows/tests.yml/badge.svg" alt="Tests" /></a>
   <a href="https://github.com/nitonrock/kist/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License" /></a>
@@ -729,7 +729,7 @@ kist status
 `kist status` is read-only and shows everything in one place:
 
 ```text
-Git filter command: /home/you/project/.venv/bin/kist (kist 0.3.0, project virtual environment): OK
+Git filter command: /home/you/project/.venv/bin/kist (kist 0.3.1, project virtual environment): OK
 Git clean filter: OK
 Git smudge filter: OK
 Git diff driver: OK
@@ -1389,13 +1389,39 @@ See [LICENSE](https://github.com/nitonrock/kist/blob/main/LICENSE) and [NOTICE](
 
 ## Runtime reliability and release notes
 
-See [CHANGELOG.md](CHANGELOG.md) for completed changes and the [runtime reliability roadmap](docs/ROADMAP.md) for planned work. Unreleased changes are not yet available in published packages.
+See [CHANGELOG.md](CHANGELOG.md) for completed changes and the [runtime reliability roadmap](docs/ROADMAP.md) for planned work. Changes listed under a version heading in the changelog are in that release; changes under Unreleased are not yet available in published packages.
 
 Current read sessions cache unlocked bundles, not database connections, and serialize reads within each session. Connection timeouts and TCP settings do not provide an end-to-end read deadline. Cache single-flight sharing does not impose a loader or waiter timeout. Dynamic stores already use TTL expiry, but notification connectivity and reconnect freshness remain separate concerns.
 
 A missing profile password is a configuration failure, not a missing secret. Store defaults and negative caching must not suppress it. Runtime store lookup, invalidation and notification debug messages omit secret names; this is not a claim that every diagnostic surface has been audited.
 
 
-### Read-budget implementation status
+### Read budgets, typed errors, timings and health checks
 
-Internal read-budget primitives are under development; they do not yet add timeout arguments, cancel database operations, or bound public reads. See the [foundation contract](docs/read-budget-foundations.md) and [roadmap](docs/ROADMAP.md). These internals are not a supported public API.
+Database-backed reads on `Kist`, `AsyncKist`, `ReadSession` and `AsyncReadSession` accept an optional `timeout=` in seconds:
+
+```python
+from kist import Kist, ReadError, ReadTimeoutError, SecretNotFoundError, trace_reads
+
+store = Kist()
+try:
+    with trace_reads() as trace:
+        value = store.get("example.api_key", timeout=2.0)
+except SecretNotFoundError:
+    ...  # the secret is absent; this is not a missing password
+except ReadTimeoutError:
+    ...  # the budget ran out (also a TimeoutError)
+except ReadError as error:
+    print(error.reason_code, error.phase, error.retryable)  # sanitised, fixed vocabulary
+
+report = store.check_health(timeout=3.0)
+print(report.database_alive, report.profile_ready)
+```
+
+- **Budget:** one monotonic budget covers lock waits, connection, schema check, key unlock, queries, decryption and cleanup, and PostgreSQL statement time is limited to what remains. It is cooperative, not a hard deadline: connection establishment, synchronous transport stalls, key derivation, cancellation acknowledgement and cleanup can exceed it.
+- **Errors:** driver failures raise `ReadDatabaseError`, not `psycopg.Error`, and messages never contain driver text, URLs or secret names. `retryable` is advice, and Kist never retries on its own. A missing profile password stays `MissingKeyError`.
+- **Missing secrets:** `SecretNotFoundError` is also a `KeyError` but does not carry the requested name. Offline `FileKist` and the TTL and dynamic store caches still raise a plain `KeyError`.
+- **Timings:** `trace_reads()` is opt-in and records phase names, seconds and outcomes only.
+- **Health checks:** `check_health()` is read-only and creates nothing. It reports database liveness separately from profile readiness; `deep=True` also unlocks the key bundle and runs Argon2, so do not poll it frequently.
+
+Details: [read budgets](docs/read-budget-integration.md), [read errors](docs/read-errors.md), [missing secrets](docs/missing-secrets.md), [read timings](docs/read-timings.md) and [health checks](docs/health-checks.md).

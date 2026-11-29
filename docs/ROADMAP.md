@@ -1,6 +1,6 @@
 # Runtime reliability roadmap
 
-Status: planning and source audit. Nothing below is a claim of implemented functionality.
+Status: requirements 1 to 4 are implemented on main for the 0.3.1 release (see "Delivery status"); the released version is recorded after the tag is published. Everything else below is planned and is not a claim of implemented functionality.
 
 This programme preserves all 14 requests from the runtime consumer feedback. Release numbers are provisional delivery targets; split blocks when needed rather than dropping requirements or weakening acceptance criteria. Keep the package version unchanged until release preparation.
 
@@ -35,6 +35,19 @@ All requirements are planned pending audit. Add implementation PR links and rele
 | 12 | Dynamic-store hardening | Preserve existing TTL expiry; define maximum freshness age and bounded refresh reads, connectivity status, bounded reconnect backoff and a polling alternative. Test lost notifications, disconnected listeners, listener shutdown/restart, recovery and pooled deployment behaviour. |
 | 13 | Metrics | Framework-neutral hooks/counters for reads, failures, waits, unlocks, cache outcomes and retries if implemented; bounded labels and no secrets or plaintext secret names; document callback failure behaviour. |
 | 14 | Stability and operations docs | Document public API/versioning policy, thread/task/fork safety, ownership and shutdown. Keep README and changelog current. Explain database operator responsibility for availability objectives; do not imply a library-provided SLA. |
+
+## Delivery status
+
+Recorded after validation; the released version is added when the release is published. A partial implementation does not close a requirement.
+
+| ID | Status | Delivered by | Open acceptance items |
+| --- | --- | --- | --- |
+| 1 | Implemented on main for 0.3.1 (cooperative budget) | Read-budget foundations; cooperative read integration; statement budgets (#37) | Not a hard end-to-end deadline: connection establishment, synchronous transport stalls, key derivation, cancellation acknowledgement and cleanup can overrun. Documented in docs/read-budget-integration.md |
+| 2 | Implemented on main for 0.3.1 | Sanitised database read errors (#38) | Decryption and malformed-envelope failures keep their existing `KistError` types and are not `ReadError` subclasses |
+| 3 | Implemented on main for 0.3.1 | Opt-in read phase timings; bounded read-only health checks | `connection_acquire` and `derivation_wait` are reserved for 0.3.2 and not recorded yet; errors do not carry timing tables |
+| 4 | Partially implemented | Unified missing database secret errors (#39) | Cache and store APIs (TTL and dynamic stores) and offline FileKist still raise a plain `KeyError`; planned with the 0.3.3 cache block unless pulled forward |
+
+Requirements 5 to 14 are not started.
 
 ## Implementation rules
 
