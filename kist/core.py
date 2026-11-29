@@ -28,7 +28,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import psycopg
@@ -37,6 +37,9 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 from psycopg.conninfo import conninfo_to_dict
+
+if TYPE_CHECKING:
+    from kist.health import HealthReport
 
 KIST_DATABASE_URL = os.getenv("KIST_DATABASE_URL")
 KEY_MODE_PASSWORD = "password-wrap-v1"  # noqa: S105 - a format label
@@ -1069,6 +1072,17 @@ class Kist:
         """Read one value with an optional cooperative budget in seconds."""
         from kist.runtime_reads import get_one
         return get_one(self, key, timeout=timeout)
+
+    def check_health(self, *, level: str = "profile", deep: bool = False,
+                     timeout: float = 5.0) -> HealthReport:
+        """Bounded read-only health check; see docs/health-checks.md.
+
+        level is liveness, schema, or profile. deep=True (profile only) also
+        unlocks the key bundle with the configured password. Expected failures
+        are reported, not raised. Nothing is created, written, or cached.
+        """
+        from kist.health import _check_sync
+        return _check_sync(self, level=level, deep=deep, timeout=timeout)
 
     def _get(self, key: str) -> Any:
         from kist._read_budget import _call, _connection

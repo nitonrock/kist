@@ -7,7 +7,7 @@ import threading
 import time
 import uuid
 from concurrent.futures import Future
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import psycopg
 
@@ -38,6 +38,9 @@ from kist.core import (
     safe_db_connect,
 )
 from kist.read_errors import _secret_not_found
+
+if TYPE_CHECKING:
+    from kist.health import HealthReport
 
 _MISSING = object()
 _SELECT_MANY_SQL = """
@@ -298,6 +301,12 @@ class AsyncKist:
 
     def session(self, *, unlock_ttl_seconds=30):
         return AsyncReadSession(self._sync, unlock_ttl_seconds)
+
+    async def check_health(self, *, level: str = "profile", deep: bool = False,
+                           timeout: float = 5.0) -> HealthReport:
+        """Native async twin of Kist.check_health; same report and semantics."""
+        from kist.health import _check_async
+        return await _check_async(self._sync, level=level, deep=deep, timeout=timeout)
 
 
 class AsyncReadSession(AsyncKist):
