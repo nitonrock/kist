@@ -4,6 +4,13 @@ User-facing changes are recorded here. Planned work is tracked in [the roadmap](
 
 ## Unreleased
 
+### Added
+- Support for Python 3.14 and 3.15. CI runs the unit tests on both, and the PostgreSQL integration tests on the newest.
+
+### Changed
+- Raised the minimum `psycopg[binary]` to 3.3.6, the first release with Python 3.15 wheels.
+- Python 3.15 installs require `pyyaml>=6.0.4`, the first release with 3.15 wheels. Older Pythons keep `pyyaml>=6.0.3`.
+
 ## 0.3.1
 
 ### Added
