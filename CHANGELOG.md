@@ -10,6 +10,7 @@ User-facing changes are recorded here. Planned work is tracked in [the roadmap](
 ### Changed
 - Raised the minimum `psycopg[binary]` to 3.3.6, the first release with Python 3.15 wheels.
 - Python 3.15 installs require `pyyaml>=6.0.4`, the first release with 3.15 wheels. Older Pythons keep `pyyaml>=6.0.3`.
+- Removed the deprecated `License ::` trove classifier. The licence is declared as the SPDX expression `Apache-2.0` (PEP 639).
 
 ## 0.3.1
 
