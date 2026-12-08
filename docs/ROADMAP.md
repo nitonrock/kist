@@ -1,23 +1,24 @@
 # Runtime reliability roadmap
 
-Status: requirements 1 to 4 are implemented on main for the 0.3.1 release (see "Delivery status"); the released version is recorded after the tag is published. Everything else below is planned and is not a claim of implemented functionality.
+Status: 0.3.1 is released (2026-11-29) and delivers requirements 1 to 3 and part of requirement 4. Python 3.14 and 3.15 support is implemented on main and ships in 0.3.2. Everything else below is planned and is not a claim of implemented functionality.
 
-This programme preserves all 14 requests from the runtime consumer feedback. Release numbers are provisional delivery targets; split blocks when needed rather than dropping requirements or weakening acceptance criteria. Keep the package version unchanged until release preparation.
+This programme preserves all 14 requests from the runtime consumer feedback and adds requirement 15 (Python version support). Release numbers are provisional delivery targets; split blocks when needed rather than dropping requirements or weakening acceptance criteria. Keep the package version unchanged until release preparation.
 
 ## Delivery blocks
 
-| Target | Scope |
-| --- | --- |
-| 0.3.1 | Read budgets, typed errors, phase diagnostics, bounded health checks, missing-key consistency |
-| 0.3.2 | Connection reuse, bounded acquisition, concurrent-reader semantics, derivation admission control |
-| 0.3.3 | Cache-waiter deadlines and prefix reads |
-| 0.3.4 | Revision revalidation, refresh-ahead, bulk/warm store operations, separate positive/negative TTLs |
-| 0.3.5 | Dynamic-store freshness, connectivity, reconnect backoff, polling |
-| Every block | Metrics, README, changelog, compatibility and concurrency documentation |
+| Target | Scope | Status |
+| --- | --- | --- |
+| 0.3.1 | Read budgets, typed errors, phase diagnostics, bounded health checks, database missing-secret errors | Released 2026-11-29 |
+| 0.3.2 | Python 3.14 and 3.15 support | Implemented on main (#43); release pending |
+| 0.3.3 | Connection reuse, bounded acquisition, concurrent-reader semantics, derivation admission control | Planned; audit and written contract first |
+| 0.3.4 | Cache-waiter deadlines, prefix reads, missing-secret consistency for cache and store APIs | Planned |
+| 0.3.5 | Revision revalidation, refresh-ahead, bulk/warm store operations, separate positive/negative TTLs | Planned |
+| 0.3.6 | Dynamic-store freshness, connectivity, reconnect backoff, polling | Planned |
+| Every block | Metrics, README, changelog, compatibility and concurrency documentation | Ongoing |
 
 ## Requirements and acceptance
 
-All requirements are planned pending audit. Add implementation PR links and released versions as work lands. A partial implementation does not close the requirement.
+Add implementation PR links and released versions as work lands. A partial implementation does not close the requirement.
 
 | ID | Requirement | Acceptance criteria |
 | --- | --- | --- |
@@ -35,17 +36,19 @@ All requirements are planned pending audit. Add implementation PR links and rele
 | 12 | Dynamic-store hardening | Preserve existing TTL expiry; define maximum freshness age and bounded refresh reads, connectivity status, bounded reconnect backoff and a polling alternative. Test lost notifications, disconnected listeners, listener shutdown/restart, recovery and pooled deployment behaviour. |
 | 13 | Metrics | Framework-neutral hooks/counters for reads, failures, waits, unlocks, cache outcomes and retries if implemented; bounded labels and no secrets or plaintext secret names; document callback failure behaviour. |
 | 14 | Stability and operations docs | Document public API/versioning policy, thread/task/fork safety, ownership and shutdown. Keep README and changelog current. Explain database operator responsibility for availability objectives; do not imply a library-provided SLA. |
+| 15 | Python version support | Classifiers, the CI unit matrix and the minimum version agree (enforced by the release-consistency test). Unit tests run on every supported version, and PostgreSQL integration tests run on at least the oldest and newest. Dependency floors guarantee wheels for every supported version. Free-threaded builds are not claimed until their locking and cache behaviour has been audited. |
 
 ## Delivery status
 
-Recorded after validation; the released version is added when the release is published. A partial implementation does not close a requirement.
+A partial implementation does not close a requirement.
 
 | ID | Status | Delivered by | Open acceptance items |
 | --- | --- | --- | --- |
-| 1 | Implemented on main for 0.3.1 (cooperative budget) | Read-budget foundations; cooperative read integration; statement budgets (#37) | Not a hard end-to-end deadline: connection establishment, synchronous transport stalls, key derivation, cancellation acknowledgement and cleanup can overrun. Documented in docs/read-budget-integration.md |
-| 2 | Implemented on main for 0.3.1 | Sanitised database read errors (#38) | Decryption and malformed-envelope failures keep their existing `KistError` types and are not `ReadError` subclasses |
-| 3 | Implemented on main for 0.3.1 | Opt-in read phase timings; bounded read-only health checks | `connection_acquire` and `derivation_wait` are reserved for 0.3.2 and not recorded yet; errors do not carry timing tables |
-| 4 | Partially implemented | Unified missing database secret errors (#39) | Cache and store APIs (TTL and dynamic stores) and offline FileKist still raise a plain `KeyError`; planned with the 0.3.3 cache block unless pulled forward |
+| 1 | Released in 0.3.1 (cooperative budget) | Read-budget foundations (#35), cooperative read integration (#36), statement budgets (#37) | Not a hard end-to-end deadline: connection establishment, synchronous transport stalls, key derivation, cancellation acknowledgement and cleanup can overrun. Documented in docs/read-budget-integration.md |
+| 2 | Released in 0.3.1 | Sanitised database read errors (#38) | Decryption and malformed-envelope failures keep their existing `KistError` types and are not `ReadError` subclasses |
+| 3 | Released in 0.3.1 | Opt-in read phase timings (#40), bounded read-only health checks (#41) | `connection_acquire` and `derivation_wait` are reserved for the connection-reuse block (0.3.3) and not recorded yet; errors do not carry timing tables |
+| 4 | Partially released in 0.3.1 | Unified missing database secret errors (#39) | Cache and store APIs (TTL and dynamic stores) and offline FileKist still raise a plain `KeyError`; planned for 0.3.4 |
+| 15 | Implemented on main; release pending (0.3.2) | Python 3.14 and 3.15 support (#43) | Free-threaded builds are not covered. Mark released when 0.3.2 is published |
 
 Requirements 5 to 14 are not started.
 
@@ -54,7 +57,7 @@ Requirements 5 to 14 are not started.
 - Audit current source and reproduce reported behaviour before changing it; consumer reports are not a completed source audit.
 - Maintain sync/async API parity and native async database I/O. Thread offloading is allowed only for unavoidable blocking non-database operations.
 - Preserve envelope-format compatibility, encrypted-name storage and credential redaction.
-- Prefer additive 0.3.x changes. Explicitly review changed defaults or breaking contracts rather than hiding them in patch releases.
+- Prefer additive 0.3.x changes. Explicitly review changed defaults or breaking contracts rather than hiding them in patch releases. Where a behaviour change is unavoidable, state it under "Changed" in the changelog, as 0.3.1 did for read errors and missing secrets.
 - Do not silently add retries or stale-secret serving.
 - Connection reuse and unlocked-material reuse have separate ownership and security lifecycles.
 
@@ -62,14 +65,13 @@ Requirements 5 to 14 are not started.
 
 For each block: public contract, deterministic regression tests, relevant live PostgreSQL and fault-injection tests, cancellation/resource-cleanup coverage, sync/async parity, README examples and limitations, changelog entry, and updated requirement status with PR links and released version. Run lint, whitespace checks, release-consistency tests, applicable suites and distribution builds. Never claim tests ran when they did not.
 
-## Initial work
+## Next work
 
-1. Audit runtime reads, connection wrappers, exceptions, caches and existing tests.
-2. Write the read-budget and safe-error contracts; identify blockers to a genuine wall-clock guarantee.
-3. Implement bounded-read foundations in reviewable PRs, then prioritise reusable connections.
-4. Update README links and current limitations alongside the audit; do not document proposed APIs as available.
+1. Connection reuse (0.3.3): audit how `ReadSession`, `AsyncReadSession` and the connection wrappers open, close and share connections today.
+2. Write the connection ownership and reuse contract before any code: acquisition bounds, what makes a connection unsafe to reuse, and cancellation behaviour.
+3. Implement in reviewable PRs: foundations first, then integration, then PostgreSQL fault-injection coverage.
+4. Update README limitations alongside each PR; do not document proposed APIs as available.
 
+## Before 1.0
 
-## Read-budget foundation checkpoint
-
-Implementation started for requirement 1: cooperative budget validation, remaining-time accounting and an internal typed timeout, with deterministic tests. Read integration, cancellation and fault-injection coverage remain pending. Requirement 2 is not completed: full driver error classification and a public exception contract still need implementation. No original requirement is closed by this checkpoint. Dedicated runtime PostgreSQL tests now have an explicit database CI step. Test execution and released versions must be recorded after validation and release, not assumed.
+Proposed gate, to be revised once requirement 14 (API and versioning policy) is written: requirements 1 to 15 closed or explicitly deferred with reasons, a documented public API and deprecation policy, and no open behaviour changes hidden in patch releases.
