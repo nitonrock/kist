@@ -1,6 +1,6 @@
 # Runtime reliability roadmap
 
-Status: 0.3.1 is released (2026-11-29) and delivers requirements 1 to 3 and part of requirement 4. Python 3.14 and 3.15 support is implemented on main and ships in 0.3.2. Everything else below is planned and is not a claim of implemented functionality.
+Status: 0.3.1 is released (2026-11-29) and delivers requirements 1 to 3 and part of requirement 4. 0.3.2 (2026-12-15) adds Python 3.14 and 3.15 support. Everything else below is planned and is not a claim of implemented functionality.
 
 This programme preserves all 14 requests from the runtime consumer feedback and adds requirement 15 (Python version support). Release numbers are provisional delivery targets; split blocks when needed rather than dropping requirements or weakening acceptance criteria. Keep the package version unchanged until release preparation.
 
@@ -9,7 +9,7 @@ This programme preserves all 14 requests from the runtime consumer feedback and 
 | Target | Scope | Status |
 | --- | --- | --- |
 | 0.3.1 | Read budgets, typed errors, phase diagnostics, bounded health checks, database missing-secret errors | Released 2026-11-29 |
-| 0.3.2 | Python 3.14 and 3.15 support | Implemented on main (#43); release pending |
+| 0.3.2 | Python 3.14 and 3.15 support | Released 2026-12-15 (#43, #44) |
 | 0.3.3 | Connection reuse, bounded acquisition, concurrent-reader semantics, derivation admission control | Planned; audit and written contract first |
 | 0.3.4 | Cache-waiter deadlines, prefix reads, missing-secret consistency for cache and store APIs | Planned |
 | 0.3.5 | Revision revalidation, refresh-ahead, bulk/warm store operations, separate positive/negative TTLs | Planned |
@@ -48,7 +48,7 @@ A partial implementation does not close a requirement.
 | 2 | Released in 0.3.1 | Sanitised database read errors (#38) | Decryption and malformed-envelope failures keep their existing `KistError` types and are not `ReadError` subclasses |
 | 3 | Released in 0.3.1 | Opt-in read phase timings (#40), bounded read-only health checks (#41) | `connection_acquire` and `derivation_wait` are reserved for the connection-reuse block (0.3.3) and not recorded yet; errors do not carry timing tables |
 | 4 | Partially released in 0.3.1 | Unified missing database secret errors (#39) | Cache and store APIs (TTL and dynamic stores) and offline FileKist still raise a plain `KeyError`; planned for 0.3.4 |
-| 15 | Implemented on main; release pending (0.3.2) | Python 3.14 and 3.15 support (#43) | Free-threaded builds are not covered. Mark released when 0.3.2 is published |
+| 15 | Released in 0.3.2 | Python 3.14 and 3.15 support (#43) | Free-threaded builds are not covered |
 
 Requirements 5 to 14 are not started.
 
