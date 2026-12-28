@@ -4,6 +4,12 @@ User-facing changes are recorded here. Planned work is tracked in [the roadmap](
 
 ## Unreleased
 
+### Fixed
+- Require `cryptography>=51.0.0`. In 50.x, several threads deriving a key with Argon2id at the same time (any lane count above 1, including Kist's default of 4) could deadlock permanently, which a burst of concurrent database reads can trigger. 51.0.0 fixes this.
+
+### Limitations
+- With the default 4-lane Argon2 parameters, `cryptography` runs key derivations one at a time per process, about 0.1 to 0.2 s each. Concurrent cache misses queue. Several worker processes each have their own queue.
+
 ## 0.3.2
 
 ### Added
